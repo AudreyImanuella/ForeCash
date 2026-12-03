@@ -1,5 +1,5 @@
 import './bootstrap';
-import { bacaTeksStruk } from './struk-parser';
+import { bacaTeksStruk, bacaItemStruk } from './struk-parser';
 import QRCode from 'qrcode';
 
 // ===== Kolom kata sandi: tombol mata untuk lihat / sembunyikan =====
@@ -408,22 +408,123 @@ document.addEventListener('click', async (e) => {
     }
 });
 
-// Pratinjau split bill: "Rp 50.000 per orang · 3 piutang akan dicatat"
+// ===== Split bill: bagi rata atau per item (seperti GoFood/GrabFood) =====
+const angka = (v) => Number(String(v ?? '').replace(/\D/g, '')) || 0;
+
+/** Daftar orang: Saya + teman ForeCash yang dipilih + nama di kolom "teman lain". Kunci sama dengan di server. */
+function orangSplit(form) {
+    const orang = [{ kunci: 'saya', nama: 'Saya' }];
+    form.querySelectorAll('[name="teman_fc[]"]:checked').forEach((c) => orang.push({ kunci: `fc:${c.value}`, nama: c.dataset.nama }));
+    [...new Set(form.teman.value.split(',').map((s) => s.trim()).filter(Boolean))]
+        .forEach((n) => orang.push({ kunci: `nm:${n.slice(0, 100)}`, nama: n }));
+    return orang;
+}
+
+/** Sama dengan UtangController::hitungPerItem: harga item dibagi ke yang makan, ongkir/pajak/diskon sesuai porsi. */
+function hitungPerItem(form) {
+    const sub = {};
+    form.querySelectorAll('[data-item]').forEach((row) => {
+        const harga = angka(row.querySelector('[data-f="harga"]').value) * Math.max(1, Number(row.querySelector('[data-f="jumlah"]').value) || 1);
+        const siapa = [...row.querySelectorAll('[data-item-orang] input:checked')].map((c) => c.value);
+        if (!row.querySelector('[data-f="nama"]').value.trim() || !harga || !siapa.length) return;
+        siapa.forEach((k) => { sub[k] = (sub[k] || 0) + harga / siapa.length; });
+    });
+    const totalItem = Object.values(sub).reduce((a, b) => a + b, 0);
+    const tambahan = angka(form.biaya.value) - angka(form.diskon.value);
+    const bagian = {};
+    Object.entries(sub).forEach(([k, v]) => { bagian[k] = Math.round(v + (totalItem ? tambahan * v / totalItem : 0)); });
+    return { total: Math.round(totalItem + tambahan), bagian };
+}
+
+/** Isi ulang centang "siapa yang makan" di tiap item saat daftar orang berubah (centang lama dipertahankan). */
+function gambarOrangItem(form) {
+    const orang = orangSplit(form);
+    form.querySelectorAll('[data-item]').forEach((row) => {
+        const wadah = row.querySelector('[data-item-orang]');
+        const tercentang = new Set([...wadah.querySelectorAll('input:checked')].map((c) => c.value).concat(JSON.parse(row.dataset.awal || '[]')));
+        delete row.dataset.awal;
+        wadah.innerHTML = '';
+        orang.forEach((o) => {
+            const label = document.createElement('label');
+            label.className = 'ux-item-chip';
+            const cek = document.createElement('input');
+            Object.assign(cek, { type: 'checkbox', name: `items[${row.dataset.idx}][orang][]`, value: o.kunci, className: 'sr-only', checked: tercentang.has(o.kunci) });
+            label.append(cek, o.nama);
+            wadah.append(label);
+        });
+    });
+}
+
+let nomorItem = 0;
+function tambahItem(form, isi = {}) {
+    const row = form.querySelector('[data-item-tpl]').content.firstElementChild.cloneNode(true);
+    row.dataset.idx = nomorItem++;
+    row.dataset.awal = JSON.stringify(isi.orang || []);
+    ['nama', 'harga', 'jumlah'].forEach((f) => {
+        const el = row.querySelector(`[data-f="${f}"]`);
+        el.name = `items[${row.dataset.idx}][${f}]`;
+        if (isi[f] != null && isi[f] !== '') el.value = f === 'harga' ? formatRibuan(isi[f]) : isi[f];
+    });
+    form.querySelector('[data-items]').append(row);
+    gambarOrangItem(form);
+    return row;
+}
+
 function hitungSplit(form) {
     const hasil = form.querySelector('[data-split-hasil]');
-    const total = Number(form.total.value.replace(/\D/g, ''));
-    const nama = form.teman.value.split(',').map((s) => s.trim()).filter(Boolean).length;
+    const perItem = form.metode.value === 'per_item';
+    form.querySelectorAll('[data-mode-rata]').forEach((el) => { el.hidden = perItem; });
+    form.querySelector('[data-mode-item]').hidden = !perItem;
+    form.total.required = !perItem;
+
+    const orang = orangSplit(form);
+    const jumlah = orang.length - 1;
     const fc = form.querySelectorAll('[name="teman_fc[]"]:checked').length;
-    const jumlah = nama + fc;
-    const orang = jumlah + (form.termasuk_saya.checked ? 1 : 0);
+    const kirim = fc ? `, ${fc} tagihan dikirim` : '';
+
+    if (perItem) {
+        const { total, bagian } = hitungPerItem(form);
+        if (!total) { hasil.hidden = true; return; }
+        hasil.hidden = false;
+        const baris = orang.filter((o) => bagian[o.kunci]).map((o) => `<span><b>${o.nama}</b> Rp ${formatRibuan(bagian[o.kunci])}</span>`);
+        const belum = orang.filter((o) => o.kunci !== 'saya' && !bagian[o.kunci]).map((o) => o.nama);
+        hasil.innerHTML = `<p>Total Rp ${formatRibuan(total)}${kirim}</p><p class="ux-split-orang">${baris.join('')}</p>`
+            + (belum.length ? `<p class="ux-split-warn">Belum dicentang: ${belum.join(', ')}</p>` : '');
+        return;
+    }
+
+    const total = angka(form.total.value);
+    const per = jumlah + (form.termasuk_saya.checked ? 1 : 0);
     if (!total || !jumlah) { hasil.hidden = true; return; }
     hasil.hidden = false;
-    hasil.textContent = `Rp ${formatRibuan(Math.round(total / orang))} per orang · ${jumlah} piutang akan dicatat`
-        + (fc ? `, ${fc} tagihan dikirim` : '');
+    hasil.textContent = `Rp ${formatRibuan(Math.round(total / per))} per orang · ${jumlah} piutang akan dicatat${kirim}`;
 }
+
 document.querySelectorAll('[data-split]').forEach((form) => {
-    form.addEventListener('input', () => hitungSplit(form));
-    form.addEventListener('change', () => hitungSplit(form));
+    const lama = JSON.parse(form.dataset.oldItems || '[]');
+    (Array.isArray(lama) ? lama : Object.values(lama)).forEach((i) => tambahItem(form, i));
+    if (!form.querySelector('[data-item]')) { tambahItem(form); tambahItem(form); }
+
+    form.addEventListener('input', (e) => {
+        if (e.target.matches('[name="teman"]')) gambarOrangItem(form);
+        hitungSplit(form);
+    });
+    form.addEventListener('change', (e) => {
+        if (e.target.matches('[name="teman_fc[]"]')) gambarOrangItem(form);
+        hitungSplit(form);
+    });
+    form.addEventListener('click', (e) => {
+        if (e.target.closest('[data-item-tambah]')) {
+            tambahItem(form).querySelector('[data-f="nama"]').focus();
+            hitungSplit(form);
+        }
+        const hapus = e.target.closest('[data-item-hapus]');
+        if (hapus) {
+            hapus.closest('[data-item]').remove();
+            if (!form.querySelector('[data-item]')) tambahItem(form);
+            hitungSplit(form);
+        }
+    });
     hitungSplit(form);
 });
 
@@ -623,6 +724,85 @@ document.querySelectorAll('[data-form-tx][data-scan-url]').forEach((form) => {
 });
 
 
+// ===== Scan struk untuk split bill per item: Gemini dulu, cadangannya tesseract.js =====
+// Hasil hanya mengisi daftar item, ongkir/pajak, dan diskon. Pengguna tinggal mencentang siapa yang makan.
+async function scanItemCadangan(kanvas, lapor) {
+    const T = await muatTesseract();
+    const worker = await T.createWorker('eng', 1, {
+        logger: (m) => { if (m.status === 'recognizing text') lapor(`Membaca struk (mode cadangan)... ${Math.round(m.progress * 100)}%`); },
+    });
+    try {
+        const h = bacaItemStruk((await worker.recognize(kanvasUntukOcr(kanvas))).data.text);
+        return { ok: h.items.length > 0, sumber: 'ocr', ...h };
+    } finally {
+        await worker.terminate();
+    }
+}
+
+function isiSplitDariStruk(form, h) {
+    const item = form.querySelector('#sm-item');
+    if (!item.checked) { item.checked = true; }
+    // baris item yang masih kosong dibuang, hasil scan ditambahkan
+    form.querySelectorAll('[data-item]').forEach((row) => {
+        if (!row.querySelector('[data-f="nama"]').value.trim() && !angka(row.querySelector('[data-f="harga"]').value)) row.remove();
+    });
+    h.items.forEach((i) => tambahItem(form, { nama: i.nama, harga: i.harga, jumlah: i.jumlah }));
+    if (h.biaya) form.biaya.value = formatRibuan(Math.round(h.biaya));
+    if (h.diskon) form.diskon.value = formatRibuan(Math.round(h.diskon));
+    if (h.toko && !form.judul.value.trim()) form.judul.value = h.toko;
+    hitungSplit(form);
+}
+
+document.querySelectorAll('[data-split][data-scan-url]').forEach((form) => {
+    const tombol = form.querySelector('[data-split-scan]');
+    const pilih = form.querySelector('[data-split-scan-input]');
+    const hasil = form.querySelector('[data-split-scan-hasil]');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+    const tampil = (jenis, teks) => { hasil.hidden = false; hasil.dataset.jenis = jenis; hasil.textContent = teks; };
+    tombol.addEventListener('click', () => pilih.click());
+
+    pilih.addEventListener('change', async () => {
+        const file = pilih.files?.[0];
+        pilih.value = '';
+        if (!file) return;
+        if (!file.type.startsWith('image/')) return tampil('gagal', 'File harus berupa foto (JPG, PNG, atau WEBP).');
+        tombol.disabled = true;
+        try {
+            tampil('proses', 'Menyiapkan foto...');
+            const kanvas = kanvasScan(await muatGambarScan(file));
+            const jpeg = await kanvasKeJpeg(kanvas);
+            if (!jpeg) return tampil('gagal', 'Foto terlalu besar. Coba foto yang lebih kecil.');
+
+            let h = null;
+            try {
+                tampil('proses', 'Membaca item di struk dengan AI...');
+                const fd = new FormData(); fd.append('foto', jpeg);
+                const res = await fetch(form.dataset.scanUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' } });
+                if (res.ok) h = await res.json();
+            } catch { h = null; }
+            if (!h?.ok) {
+                tampil('proses', 'AI sedang tidak bisa dipakai, membaca struk dengan mode cadangan...');
+                try { h = await scanItemCadangan(kanvas, (t) => tampil('proses', t)); } catch { h = null; }
+            }
+            if (!h?.ok) return tampil('gagal', 'Item di struk tidak terbaca. Isi item manual ya. Tips: foto lurus, dekat, dan terang.');
+
+            isiSplitDariStruk(form, h);
+            // total semua item (belum ada yang dicentang) + ongkir/pajak - diskon, dibandingkan dengan total di struk
+            const total = [...form.querySelectorAll('[data-item]')].reduce((a, row) =>
+                a + angka(row.querySelector('[data-f="harga"]').value) * Math.max(1, Number(row.querySelector('[data-f="jumlah"]').value) || 1), 0)
+                + angka(form.biaya.value) - angka(form.diskon.value);
+            const selisih = h.total && Math.abs(h.total - total) > 100
+                ? ` Total di struk ${rupiahTeks(h.total)}, hasil hitungan ${rupiahTeks(total)}: cek lagi harga atau jumlahnya.` : '';
+            const tebakan = h.sumber === 'ocr' ? ' Ini hasil mode cadangan, cek lagi ya.' : '';
+            tampil(selisih ? 'gagal' : 'ok', `Ketemu ${h.items.length} item. Sekarang centang siapa yang makan di tiap item.${selisih}${tebakan}`);
+        } catch {
+            tampil('gagal', 'Struk gagal dibaca. Isi item manual ya.');
+        } finally {
+            tombol.disabled = false;
+        }
+    });
+});
+
 // ===== Teman ForeCash: QR undangan & tombol bagikan link =====
 // QR digambar di browser dari link undangan (tidak lewat layanan QR pihak ketiga).
 document.querySelectorAll('canvas[data-qr]').forEach((kanvas) => {
@@ -640,4 +820,41 @@ document.addEventListener('click', async (e) => {
         catch (err) { if (err?.name === 'AbortError') return; }
     }
     window.open(`https://wa.me/?text=${encodeURIComponent(teks + url)}`, '_blank', 'noopener');
+});
+
+// ===== Lonceng notifikasi: buka/tutup panel; saat dibuka, semua notifikasi ditandai dibaca =====
+function tutupLonceng() {
+    document.querySelector('[data-lonceng-panel]')?.setAttribute('hidden', '');
+    document.querySelector('[data-lonceng-btn]')?.setAttribute('aria-expanded', 'false');
+}
+
+document.addEventListener('click', (e) => {
+    const tombol = e.target.closest('[data-lonceng-btn]');
+    if (!tombol) {
+        if (!e.target.closest('[data-lonceng-panel]')) tutupLonceng();
+        return;
+    }
+    const panel = document.querySelector('[data-lonceng-panel]');
+    const buka = panel.hasAttribute('hidden');
+    if (!buka) return tutupLonceng();
+
+    panel.removeAttribute('hidden');
+    tombol.setAttribute('aria-expanded', 'true');
+
+    // badge hilang & simpan status dibaca ke database (kolom sudah_dibaca)
+    const badge = tombol.querySelector('[data-lonceng-badge]');
+    if (badge) {
+        badge.remove();
+        tombol.setAttribute('aria-label', 'Notifikasi');
+        fetch(tombol.dataset.urlBaca, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                Accept: 'application/json',
+            },
+        });
+    }
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') tutupLonceng();
 });

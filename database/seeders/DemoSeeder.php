@@ -46,7 +46,7 @@ class DemoSeeder extends Seeder
             $tmn = $pengguna(['name' => 'Andi Pratama', 'email' => 'teman@forecash.id', 'role' => 'mahasiswa',
                 'avatar' => 'a3', 'kode_teman' => 'ANDI26']);
             $ortu = $pengguna(['name' => 'Ibu Momo', 'email' => 'ortu@forecash.id', 'role' => 'orangtua', 'avatar' => 'a4']);
-            $pengguna(['name' => 'Admin ForeCash', 'email' => 'admin@forecash.id', 'role' => 'admin', 'avatar' => 'a1']);
+            $admin = $pengguna(['name' => 'Admin ForeCash', 'email' => 'admin@forecash.id', 'role' => 'admin', 'avatar' => 'a1']);
 
             // ---------- wallet
             $wallet = fn (int $user, string $nama, string $tipe, int $saldo) => DB::table('wallets')->insertGetId(
@@ -131,16 +131,58 @@ class DemoSeeder extends Seeder
                 ['user_id' => $mhs, 'teman_id' => $tmn] + $waktu,
                 ['user_id' => $tmn, 'teman_id' => $mhs] + $waktu,
             ]);
+            // split bill pizza Rp70.000 dibagi 2 (Momo ikut bayar): tabel split_bill + peserta_split
+            $bill = DB::table('split_bill')->insertGetId(['pembuat_id' => $mhs, 'judul' => 'pizza malam', 'total_tagihan' => 70000,
+                'metode_bagi' => 'rata', 'termasuk_pembuat' => true, 'tanggal_tagihan' => $tgl(-1), 'jatuh_tempo' => $tgl(4)] + $waktu);
+            $peserta = DB::table('peserta_split')->insertGetId(['split_bill_id' => $bill, 'user_id' => $tmn,
+                'nama_peserta' => 'Andi Pratama', 'nominal_bagian' => 35000] + $waktu);
             $tagihMomo = DB::table('debts')->insertGetId(['user_id' => $mhs, 'nama_teman' => 'Andi Pratama',
                 'keterangan' => 'Split bill: pizza malam', 'nominal' => 35000, 'arah' => 'piutang',
-                'jatuh_tempo' => $tgl(4), 'teman_id' => $tmn] + $waktu);
+                'jatuh_tempo' => $tgl(4), 'teman_id' => $tmn, 'peserta_split_id' => $peserta] + $waktu);
             $tagihAndi = DB::table('debts')->insertGetId(['user_id' => $tmn, 'nama_teman' => 'Momo Mahasiswa',
                 'keterangan' => 'Split bill: pizza malam', 'nominal' => 35000, 'arah' => 'utang',
-                'jatuh_tempo' => $tgl(4), 'teman_id' => $mhs, 'pasangan_id' => $tagihMomo] + $waktu);
+                'jatuh_tempo' => $tgl(4), 'teman_id' => $mhs, 'pasangan_id' => $tagihMomo, 'peserta_split_id' => $peserta] + $waktu);
             DB::table('debts')->where('id', $tagihMomo)->update(['pasangan_id' => $tagihAndi]);
+
+            // split bill PER ITEM (GoFood): tabel item_split + item_split_peserta
+            // item: Momo 15.000 + 4.000, Andi 8.000 + 4.000, Budi 4.000 = 35.000; ongkir 7.000 dibagi sesuai porsi
+            $bill2 = DB::table('split_bill')->insertGetId(['pembuat_id' => $mhs, 'judul' => 'Mie Gacoan', 'total_tagihan' => 42000,
+                'biaya_tambahan' => 7000, 'diskon' => 0, 'metode_bagi' => 'per_item', 'termasuk_pembuat' => true,
+                'tanggal_tagihan' => $tgl(0), 'jatuh_tempo' => $tgl(3)] + $waktu);
+            $pMomo = DB::table('peserta_split')->insertGetId(['split_bill_id' => $bill2, 'user_id' => $mhs,
+                'nama_peserta' => 'Momo Mahasiswa', 'nominal_bagian' => 22800, 'status_bayar' => 'lunas'] + $waktu);
+            $pAndi = DB::table('peserta_split')->insertGetId(['split_bill_id' => $bill2, 'user_id' => $tmn,
+                'nama_peserta' => 'Andi Pratama', 'nominal_bagian' => 14400] + $waktu);
+            $pBudi = DB::table('peserta_split')->insertGetId(['split_bill_id' => $bill2, 'user_id' => null,
+                'nama_peserta' => 'Budi', 'nominal_bagian' => 4800] + $waktu);
+            foreach ([['Mie Gacoan lv 3', 15000, [$pMomo]], ['Dimsum', 12000, [$pMomo, $pAndi, $pBudi]], ['Es teh', 8000, [$pAndi]]] as [$nama, $harga, $siapa]) {
+                $item = DB::table('item_split')->insertGetId(['split_bill_id' => $bill2, 'nama_item' => $nama, 'harga' => $harga, 'jumlah' => 1] + $waktu);
+                DB::table('item_split_peserta')->insert(array_map(fn ($p) => ['item_split_id' => $item, 'peserta_split_id' => $p], $siapa));
+            }
+            $tagih2 = DB::table('debts')->insertGetId(['user_id' => $mhs, 'nama_teman' => 'Andi Pratama',
+                'keterangan' => 'Split bill: Mie Gacoan (Dimsum, Es teh)', 'nominal' => 14400, 'arah' => 'piutang',
+                'jatuh_tempo' => $tgl(3), 'teman_id' => $tmn, 'peserta_split_id' => $pAndi] + $waktu);
+            $utang2 = DB::table('debts')->insertGetId(['user_id' => $tmn, 'nama_teman' => 'Momo Mahasiswa',
+                'keterangan' => 'Split bill: Mie Gacoan (Dimsum, Es teh)', 'nominal' => 14400, 'arah' => 'utang',
+                'jatuh_tempo' => $tgl(3), 'teman_id' => $mhs, 'pasangan_id' => $tagih2, 'peserta_split_id' => $pAndi] + $waktu);
+            DB::table('debts')->where('id', $tagih2)->update(['pasangan_id' => $utang2]);
+            DB::table('debts')->insert(['user_id' => $mhs, 'nama_teman' => 'Budi', 'keterangan' => 'Mie Gacoan (Dimsum)',
+                'nominal' => 4800, 'arah' => 'piutang', 'jatuh_tempo' => $tgl(3), 'peserta_split_id' => $pBudi] + $waktu);
 
             // ---------- orang tua memantau Momo
             DB::table('parent_links')->insert(['orangtua_id' => $ortu, 'anak_id' => $mhs] + $waktu);
+
+            // ---------- pengaturan notifikasi & tips keuangan dari admin
+            DB::table('pengaturan_pengguna')->insert([
+                ['user_id' => $mhs, 'saldo_minimum' => 100000, 'interval_pengingat_utang' => 3, 'notifikasi_aktif' => true] + $waktu,
+                ['user_id' => $tmn, 'saldo_minimum' => 0, 'interval_pengingat_utang' => 3, 'notifikasi_aktif' => true] + $waktu,
+            ]);
+            DB::table('tips_keuangan')->insert([
+                ['admin_id' => $admin, 'untuk_peran' => 'mahasiswa', 'judul' => 'Sisihkan dulu, baru jajan',
+                    'isi' => 'Begitu uang saku masuk, pindahkan sebagian ke target tabungan. Sisanya baru dipakai untuk kebutuhan harian.'] + $waktu,
+                ['admin_id' => $admin, 'untuk_peran' => 'orangtua', 'judul' => 'Kirim uang saku di tanggal yang sama',
+                    'isi' => 'Jadwal kiriman yang tetap membantu anak menyusun rencana belanja dan membuat prediksi ForeCash lebih akurat.'] + $waktu,
+            ]);
         });
     }
 }

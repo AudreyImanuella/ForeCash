@@ -169,3 +169,62 @@ export function bacaTeksStruk(teks) {
     kategori: tebakKategori(teks),
   }
 }
+
+// ===== Daftar item untuk split bill per item (cadangan kalau AI tidak bisa dipakai) =====
+const AKHIR_ITEM = /\b(sub\s*total|grand\s*total|total|jumlah\s*bayar|tunai|cash|kembali\w*|debit|qris|bayar)\b/i
+const BUKAN_ITEM = /\b(kasir|cashier|npwp|telp|tel|phone|jl\.?|jalan|no\.?\s*(struk|nota|trx)|struk|nota|tanggal|date|time|jam|meja|table|order|pesanan|terima\s*kasih|thank|member|customer|pelanggan|wifi|password|www|http|instagram|ig)\b/i
+const BARIS_DISKON = /\b(diskon|disc\w*|potongan|promo|voucher|hemat)\b/i
+const BARIS_BIAYA = /\b(ppn|pajak|tax|pb1|service|servis|ongkir|ongkos|biaya\s*(antar|kirim|layanan|kemasan|packaging)|delivery)\b/i
+
+/** Angka rupiah terakhir di baris yang punya pemisah ribuan (mis. "15.000"), atau null. */
+function hargaTerakhir(b) {
+  const kandidat = angkaDalamBaris(b).filter((a) => a.berpemisah && a.nilai >= MIN_NOMINAL && a.nilai <= MAX_NOMINAL)
+  return kandidat.length ? kandidat[kandidat.length - 1].nilai : null
+}
+
+/** Nama item: buang token harga ("15.000", "Rp9000"), jumlah ("2x", "x", "@"), dan angka polos; "Lv 3", "600ML" tetap. */
+function namaItem(b) {
+  const tok = b.split(' ')
+  const duaHarga = (b.match(/\d{1,3}(?:[.,]\d{3})+/g) ?? []).length >= 2
+  const buang = (t, i) => /^(rp\.?)?\d{1,3}([.,]\d{3})+([.,]\d{1,2})?$/i.test(t) || /^-?(rp\.?)?\d{3,}$/i.test(t)
+    || /^\d{1,2}[xX@]$/.test(t) || /^[xX@]$/.test(t)
+    || (/^\d{1,2}$/.test(t) && (i === 0 || /^[xX@]$/.test(tok[i + 1] ?? '') || (duaHarga && /\d[.,]\d{3}/.test(tok[i + 1] ?? ''))))
+  return tok.filter((t, i) => !buang(t, i)).join(' ').replace(/[^A-Za-z0-9&'\-/ ]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Tebak daftar item dari teks OCR: { items: [{nama, harga (satuan), jumlah}], biaya, diskon, total, toko }.
+ * Hasilnya hanya tebakan; pengguna tetap mengecek di form.
+ */
+export function bacaItemStruk(teks) {
+  const baris = bersihBaris(teks).map((b) => b.split(/\s+/).map(perbaikiToken).join(' '))
+  const items = []
+  let biaya = 0, diskon = 0, tertunda = null
+  for (const b of baris) {
+    if (BARIS_DISKON.test(b)) { diskon += hargaTerakhir(b) ?? 0; continue }
+    if (BARIS_BIAYA.test(b)) { biaya += hargaTerakhir(b) ?? 0; continue }
+    if (AKHIR_ITEM.test(b)) { if (items.length) tertunda = null; continue }
+    if (BUKAN_ITEM.test(b)) continue
+
+    const harga = hargaTerakhir(b)
+    const nama = namaItem(b)
+    const huruf = (nama.match(/[A-Za-z]/g) ?? []).length
+    if (harga == null) {                         // baris nama saja, harganya di baris berikutnya
+      tertunda = huruf >= 3 ? nama : null
+      continue
+    }
+    const qx = b.match(/(\d{1,2})\s*[xX@]\s*(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+)/i)
+    const qDepan = b.match(/^(\d{1,2})\s+[A-Za-z]/)
+    let jumlah = 1, satuan = harga
+    // format minimarket: NAMA  QTY  HARGA-SATUAN  SUBTOTAL  (mis. "CHITATO 2 10.900 21.800")
+    const kolom = b.match(/\s(\d{1,2})\s+(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+)\s+(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+)\s*$/i)
+    if (qx) { jumlah = Number(qx[1]); satuan = angkaRupiah(qx[2]) ?? harga }
+    else if (kolom && Number(kolom[1]) * angkaRupiah(kolom[2]) === angkaRupiah(kolom[3])) { jumlah = Number(kolom[1]); satuan = angkaRupiah(kolom[2]) }
+    else if (qDepan && Number(qDepan[1]) > 0) { jumlah = Number(qDepan[1]); satuan = Math.round(harga / jumlah) }
+    const namaFinal = huruf >= 3 ? nama.replace(/^\d{1,2}\s+/, '') : tertunda
+    tertunda = null
+    if (!namaFinal || jumlah < 1 || jumlah > 99) continue
+    items.push({ nama: judulKata(namaFinal).slice(0, 100), harga: satuan, jumlah })
+  }
+  return { items: items.slice(0, 50), biaya, diskon, total: cariTotal(baris).nominal, toko: cariToko(bersihBaris(teks)) }
+}

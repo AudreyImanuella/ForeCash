@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Notifications\ResetSandi;
 use Illuminate\Support\Str;
 
 class User extends Authenticatable
@@ -23,6 +26,12 @@ class User extends Authenticatable
 
     /** Kolom yang tidak ikut saat model diubah ke array/JSON. */
     protected $hidden = ['password', 'remember_token'];
+
+    /** Email reset kata sandi versi bahasa Indonesia (menggantikan email bawaan Laravel). */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetSandi($token));
+    }
 
     protected function casts(): array
     {
@@ -54,6 +63,14 @@ class User extends Authenticatable
         return Str::before(trim($this->name), ' ') ?: $this->name;
     }
 
+    /** Email disamarkan untuk halaman admin (data minimization), mis. "mo***@forecash.id". */
+    public function emailSamaran(): string
+    {
+        [$nama, $domain] = array_pad(explode('@', $this->email, 2), 2, '');
+
+        return mb_substr($nama, 0, 2) . '***@' . $domain;
+    }
+
     /** Kode teman 6 karakter yang belum dipakai user lain. */
     public static function buatKodeTeman(): string
     {
@@ -75,6 +92,18 @@ class User extends Authenticatable
     public function targetTabungan(): HasMany { return $this->hasMany(TargetTabungan::class); }
     public function rencana(): HasMany { return $this->hasMany(RencanaPengeluaran::class); }
     public function pets(): HasMany { return $this->hasMany(UserPet::class); }
+    public function notifikasi(): HasMany { return $this->hasMany(Notifikasi::class); }
+    public function prediksi(): HasMany { return $this->hasMany(Prediksi::class); }
+    public function splitBill(): HasMany { return $this->hasMany(SplitBill::class, 'pembuat_id'); }
+    public function tipsDitulis(): HasMany { return $this->hasMany(TipsKeuangan::class, 'admin_id'); }
+    public function peran(): BelongsTo { return $this->belongsTo(Peran::class, 'role', 'nama'); }
+    public function pengaturan(): HasOne { return $this->hasOne(PengaturanPengguna::class); }
+
+    /** Pengaturan peringatan; dibuat dengan nilai bawaan kalau belum ada. */
+    public function pengaturanAktif(): PengaturanPengguna
+    {
+        return $this->pengaturan ?? $this->pengaturan()->create([]);
+    }
 
     /** Teman ForeCash (tabel teman, disimpan dua arah). */
     public function teman(): BelongsToMany

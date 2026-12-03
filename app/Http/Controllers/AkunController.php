@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Support\Format;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -29,7 +30,9 @@ class AkunController extends Controller
             ? $user->orangtua()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
             : collect();
 
-        return view('akun.index', compact('user', 'ortu'));
+        $pengaturan = $user->isMahasiswa() ? $user->pengaturanAktif() : null;
+
+        return view('akun.index', compact('user', 'ortu', 'pengaturan'));
     }
 
     public function profil(Request $request): RedirectResponse
@@ -69,6 +72,23 @@ class AkunController extends Controller
         $request->user()->update(['password' => $data['baru']]);
 
         return back()->with('sukses', 'Kata sandi diganti.');
+    }
+
+    /** Preferensi notifikasi (tabel pengaturan_pengguna). Prediksi dan status tetap dihitung otomatis. */
+    public function pengaturan(Request $request): RedirectResponse
+    {
+        $request->merge(['saldo_minimum' => Format::bacaNominal($request->input('saldo_minimum')) ?: 0]);
+        $data = $request->validateWithBag('pengaturan', [
+            'saldo_minimum' => ['numeric', 'min:0', 'max:999999999999'],
+            'interval_pengingat_utang' => ['required', 'integer', 'min:0', 'max:30'],
+        ], [
+            'interval_pengingat_utang.*' => 'Isi pengingat utang 0–30 hari.',
+            'saldo_minimum.*' => 'Saldo darurat tidak valid.',
+        ]);
+
+        $request->user()->pengaturanAktif()->update($data + ['notifikasi_aktif' => $request->boolean('notifikasi_aktif')]);
+
+        return back()->with('sukses', 'Pengaturan notifikasi disimpan.');
     }
 
     /** Buat kode hubung baru; kode lama tidak berlaku lagi. */

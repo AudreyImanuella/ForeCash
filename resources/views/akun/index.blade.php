@@ -62,6 +62,30 @@
                 <button type="submit" class="hs-btn bg-slate-800 text-white w-full py-2 text-xs">Ganti</button>
             </form>
 
+            @if ($pengaturan)
+                <form method="POST" action="{{ route('akun.pengaturan') }}" class="hs-card p-6 space-y-3">
+                    @csrf
+                    @method('PUT')
+                    <h4 class="text-sm font-black border-b pb-2">Pengaturan Notifikasi</h4>
+                    <p class="text-[11px] text-slate-500">Prediksi dan status Aman/Waspada/Kritis dihitung otomatis. Di sini kamu hanya mengatur kapan diingatkan.</p>
+                    @if ($errors->pengaturan->any())
+                        <p class="fc-flash is-error" role="alert">{{ $errors->pengaturan->first() }}</p>
+                    @endif
+                    <label class="flex items-center gap-2 text-xs font-bold">
+                        <input type="checkbox" name="notifikasi_aktif" value="1" @checked(old('notifikasi_aktif', $pengaturan->notifikasi_aktif))> Kirim notifikasi peringatan
+                    </label>
+                    <div>
+                        <label for="ps" class="text-xs font-bold">Saldo darurat <span class="font-normal text-slate-400">(opsional, 0 = tidak dipakai)</span></label>
+                        <input id="ps" name="saldo_minimum" inputmode="numeric" value="{{ old('saldo_minimum', (int) $pengaturan->saldo_minimum) }}" class="w-full px-3 py-2 text-xs border">
+                    </div>
+                    <div>
+                        <label for="pu" class="text-xs font-bold">Ingatkan utang H-berapa sebelum jatuh tempo</label>
+                        <input id="pu" type="number" name="interval_pengingat_utang" min="0" max="30" value="{{ old('interval_pengingat_utang', $pengaturan->interval_pengingat_utang) }}" class="w-full px-3 py-2 text-xs border">
+                    </div>
+                    <button type="submit" class="hs-btn bg-hsBlue text-white w-full py-2 text-xs">Simpan</button>
+                </form>
+            @endif
+
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="hs-btn bg-hsRed text-white w-full py-2.5 text-xs"><x-ikon nama="log-out" :size="14" /> Keluar Akun</button>

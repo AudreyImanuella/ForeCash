@@ -1341,3 +1341,82 @@ input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus, sele
 .is-ciut .fc-brand-badge img.fc-logo-chip { width: 48px !important; }
 .fc-top-logo { width: auto !important; }
 .ax-logo .fc-logo-chip { width: 54px !important; }
+
+/* Lupa kata sandi (Des 2026) */
+.ax-baris { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ax-lupa { font-weight: 700; color: #2B2F42; text-decoration: underline; text-underline-offset: 3px; }
+.ax-lupa:hover { color: #E9601A; }
+.ax-kembali { text-align: center; font-weight: 700; }
+.ax-kembali a { color: #2B2F42; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===== Lonceng notifikasi (kanan atas) ===== */
+.fc-lonceng { position: relative; margin-left: auto; flex-shrink: 0; }
+.fc-lonceng + .fc-top-avatar { margin-left: 0; }
+.fc-lonceng-btn {
+    position: relative; width: 44px; height: 44px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--card); border: 2px solid var(--line); color: var(--ink);
+}
+.fc-lonceng-btn:hover, .fc-lonceng-btn[aria-expanded="true"] { border-color: var(--coin); color: var(--coin-dark); }
+.fc-lonceng-badge {
+    position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 999px; background: var(--chili); color: #fff; border: 2px solid var(--paper);
+    font-size: 11px; font-weight: 800; line-height: 16px; text-align: center;
+}
+.fc-lonceng-panel {
+    position: absolute; right: 0; top: calc(100% + 10px); z-index: 60;
+    width: min(360px, calc(100vw - 32px)); padding: 12px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 20px;
+    box-shadow: 0 6px 0 var(--lip), 0 18px 40px rgba(45, 34, 22, .14);
+}
+.fc-lonceng-judul { font-family: var(--fc-display); font-size: 18px; font-weight: 700; padding: 2px 6px 8px; }
+.fc-notif { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 14px; }
+.fc-notif + .fc-notif { margin-top: 4px; }
+.fc-notif:hover { background: var(--paper); }
+.fc-notif-ic { width: 32px; height: 32px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #FFE2C2; color: var(--coin-dark); }
+.fc-notif-pesan { display: block; font-size: 13px; font-weight: 700; color: var(--ink); }
+.fc-notif-waktu { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.fc-notif.is-baru { background: #FFF6E5; }
+.fc-notif.is-dibaca .fc-notif-pesan { color: var(--muted); font-weight: 600; }
+.fc-notif.is-dibaca .fc-notif-ic { background: #EEE9E1; color: #A79B8A; }
+.fc-notif-kosong { font-size: 13px; color: var(--muted); padding: 8px 6px 12px; }
+.fc-lonceng-semua { display: block; margin-top: 8px; padding: 10px; border-radius: 14px; text-align: center; font-size: 13px; font-weight: 800; background: var(--paper); color: var(--coin-dark); }
+
+/* halaman notifikasi: baru = oranye, sudah dibaca = pudar */
+.fc-notif-baris.is-baru { background: #FFF6E5; }
+.fc-notif-baris.is-dibaca { opacity: .55; filter: grayscale(1); }
+@media (max-width: 1023px) {
+    .fc-lonceng-panel { position: fixed; left: 16px; right: 16px; top: 72px; width: auto; }
+}
+
+/* ===== Split bill per item ===== */
+.ux-metode { display: flex; flex-wrap: wrap; gap: 8px; }
+.ux-metode .fx-pill { background: #fff; cursor: pointer; }
+.ux-item-wrap { display: flex; flex-direction: column; gap: 12px; }
+.ux-item-wrap[hidden], [data-mode-rata][hidden] { display: none !important; }
+.ux-items { display: flex; flex-direction: column; gap: 10px; }
+.ux-item { background: #fff; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ux-item-baris { display: grid; grid-template-columns: minmax(0, 1fr) 150px 64px 36px; gap: 8px; align-items: center; }
+.ux-item .fx-input { padding: 10px 12px; font-size: 14px; }
+.ux-item-harga .fx-input { padding-left: 38px; }
+.ux-item-qty { text-align: center; padding-left: 4px !important; padding-right: 4px !important; }
+.ux-item-hapus { width: 36px; height: 36px; border-radius: 50%; background: #F4EEE4; display: flex; align-items: center; justify-content: center; color: #2B2F42; }
+.ux-item-hapus:hover { background: #FFE0E0; color: var(--chili-dark); }
+.ux-item-orang { display: flex; flex-wrap: wrap; gap: 6px; }
+.ux-item-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700;
+    background: #F4EEE4; color: #2B2F42; cursor: pointer; }
+.ux-item-chip::before { content: ''; width: 14px; height: 14px; border-radius: 4px; border: 2px solid #A79B8A; background: #fff; }
+.ux-item-chip:has(input:checked) { background: #2B2F42; color: #fff; }
+.ux-item-chip:has(input:checked)::before { border-color: #FFA934; background: #FFA934; }
+.ux-item-chip:focus-within { outline: 3px solid #FFA934; outline-offset: 2px; }
+.ux-item-tambah { align-self: flex-start; }
+.ux-split-hasil p + p { margin-top: 6px; }
+.ux-split-orang { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 14px var(--fc-body); }
+.ux-split-orang b { font-weight: 800; }
+.ux-split-warn { font: 700 13px var(--fc-body); color: var(--chili-dark); }
+@media (max-width: 560px) {
+    .ux-item-baris { grid-template-columns: minmax(0, 1fr) 64px 36px; }
+    .ux-item-baris > input[data-f="nama"] { grid-column: 1 / -1; }
+}
+.ux-item-wrap .fx-rp > .fx-input { padding-left: 46px; }
+.ux-item .ux-item-harga > .fx-input { padding-left: 40px; }

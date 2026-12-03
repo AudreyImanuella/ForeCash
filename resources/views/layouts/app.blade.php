@@ -119,6 +119,9 @@
                 <p class="fc-top-date">{{ \App\Support\Format::tglPanjang(\App\Support\Format::hariIni()) }}</p>
                 <h1 class="fc-top-title">@yield('judul_halaman', 'ForeCash')</h1>
             </div>
+            @if ($user->isMahasiswa())
+                @include('partials.lonceng')
+            @endif
             <a href="{{ route('akun') }}" class="fc-top-avatar" aria-label="Akun"><x-avatar :id="$user->avatar" :size="40" /></a>
         </header>
 

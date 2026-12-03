@@ -74,7 +74,10 @@
             <label for="password" class="fx-label">Kata sandi</label>
             <x-input-sandi id="password" name="password" required class="fx-input" autocomplete="current-password" />
         </div>
-        <label class="ax-ingat"><input type="checkbox" name="ingat" value="1"> Remember me</label>
+        <div class="ax-baris">
+            <label class="ax-ingat"><input type="checkbox" name="ingat" value="1"> Remember me</label>
+            <a href="{{ route('password.request') }}" class="ax-lupa">Lupa kata sandi?</a>
+        </div>
         <button type="submit" class="fb-btn fb-btn-dark fx-submit">Masuk</button>
 
         {{-- akun demo hanya tampil saat aplikasi berjalan di laptop (APP_ENV=local) --}}

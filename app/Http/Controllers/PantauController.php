@@ -38,7 +38,9 @@ class PantauController extends Controller
             ];
         }
 
-        return view('pantau.index', compact('anakList', 'anak', 'data'));
+        $tips = \App\Models\TipsKeuangan::terbaruUntuk('orangtua');
+
+        return view('pantau.index', compact('anakList', 'anak', 'data', 'tips'));
     }
 
     /** Orang tua memasukkan kode hubung dari akun anak. */

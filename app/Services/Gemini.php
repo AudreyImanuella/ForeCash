@@ -75,7 +75,7 @@ class Gemini
      * Baca sebuah gambar (mis. foto struk) dan kembalikan jawaban JSON berupa teks, atau null kalau gagal.
      * Memakai daftar model yang sama dengan jawab(): model berikutnya dicoba kalau yang pertama penuh/kuota habis.
      */
-    public static function bacaGambar(string $instruksi, string $mime, string $base64): ?string
+    public static function bacaGambar(string $instruksi, string $mime, string $base64, int $maxToken = 400): ?string
     {
         if (! self::aktif()) {
             return null;
@@ -90,7 +90,7 @@ class Gemini
                     ['text' => $instruksi],
                 ],
             ]],
-            'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 400, 'responseMimeType' => 'application/json'],
+            'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => $maxToken, 'responseMimeType' => 'application/json'],
         ];
 
         foreach ($models as $model) {

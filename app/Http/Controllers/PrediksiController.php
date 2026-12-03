@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\IncomeSchedule;
 use App\Services\Forecast;
 use App\Support\Format;
+use App\Support\Peringatan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,9 @@ class PrediksiController extends Controller
         $wallets = $user->wallets()->orderBy('id')->get()->each(fn ($w) => $w->saldo_sekarang = $w->saldo());
         $f = Forecast::untuk($user, (float) $wallets->sum('saldo_sekarang'));
 
+        // simpan prediksi + 3 skenario (hemat, normal, boros) ke database
+        $prediksi = Peringatan::simpanPrediksi($user, $f);
+
         $jadwal = $user->incomeSchedules()->where('status', 'menunggu')->orderBy('tanggal_perkiraan')->get();
         $rencana = $user->rencana()->where('status', 'rencana')->get()
             ->map(fn ($r) => ['tanggal' => $r->tanggal->toDateString(), 'nominal' => (float) $r->nominal])->values();
@@ -29,7 +33,7 @@ class PrediksiController extends Controller
 
         return view('prediksi.index', [
             'user' => $user, 'f' => $f, 'jadwal' => $jadwal, 'wallets' => $wallets,
-            'rencana' => $rencana, 'hari' => Format::hariIni(), 'petDipakai' => $petDipakai,
+            'rencana' => $rencana, 'hari' => Format::hariIni(), 'petDipakai' => $petDipakai, 'prediksi' => $prediksi,
         ]);
     }
 

@@ -16,7 +16,20 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // 419 "Page Expired" = token keamanan form (CSRF) sudah tidak berlaku, biasanya karena halaman
+        // dibiarkan terbuka terlalu lama, sesi habis, atau database di-seed ulang saat masih login.
+        // Daripada halaman error, pengguna dikembalikan ke halaman sebelumnya dengan isian tetap terisi.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+                return null;
+            }
+
+            $pesan = 'Halaman sudah terlalu lama terbuka, jadi belum tersimpan. Cek isiannya lalu kirim sekali lagi.';
+            $balik = redirect()->back()->withInput($request->except(['_token', 'password', 'password_confirmation', 'kata_sandi']));
+
+            // halaman masuk/daftar menampilkan $errors, halaman setelah login menampilkan flash 'error'
+            return auth()->check() ? $balik->with('error', $pesan) : $balik->withErrors(['sesi' => $pesan]);
+        });
     })->create();
 
 // File Manager InfinityFree tidak bisa membuat file bernama ".env".

@@ -14,7 +14,7 @@ use Illuminate\View\View;
 /**
  * Lupa & reset kata sandi (port dari app/lupa-password dan app/reset-password versi Next.js).
  * Memakai fitur reset bawaan Laravel (tabel password_reset_tokens, link berlaku 60 menit).
- * Email dikirim lewat MAIL_MAILER di .env; saat ini "log", jadi linknya muncul di storage/logs/laravel.log.
+ * Email dikirim lewat MAIL_MAILER di .env / env.txt (smtp Gmail, port 587). Kalau MAIL_MAILER=log, link muncul di storage/logs/laravel.log.
  */
 class LupaSandiController extends Controller
 {

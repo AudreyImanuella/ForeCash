@@ -5,13 +5,14 @@ use App\Http\Controllers\AkunController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PetualanganController;
 use App\Http\Controllers\PrediksiController;
 use App\Http\Controllers\RencanaController;
 use App\Http\Controllers\UtangController;
 use App\Http\Controllers\WalletController;
 use App\Http\Controllers\Auth\AuthController;
-use App\Http\Controllers\Auth\LupaSandiController; // dipakai lagi kalau fitur lupa sandi diaktifkan
+use App\Http\Controllers\Auth\LupaSandiController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\PantauController;
 use App\Http\Controllers\TransaksiController;
@@ -36,12 +37,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/daftar', [AuthController::class, 'daftar'])->middleware('throttle:5,1');
 
     // lupa & reset kata sandi (nama route mengikuti bawaan Laravel supaya link di email otomatis benar)
-    // Lupa kata sandi dinonaktifkan (Nov 2026): server belum bisa mengirim email.
-    // Untuk mengaktifkan lagi, hapus tanda // di 4 baris berikut dan pasang lagi link "Lupa kata sandi?" di auth/login.blade.php.
-    // Route::get('/lupa-sandi', [LupaSandiController::class, 'tampilLupa'])->name('password.request');
-    // Route::post('/lupa-sandi', [LupaSandiController::class, 'kirimLink'])->middleware('throttle:5,1')->name('password.email');
-    // Route::get('/reset-sandi/{token}', [LupaSandiController::class, 'tampilReset'])->name('password.reset');
-    // Route::post('/reset-sandi', [LupaSandiController::class, 'simpan'])->middleware('throttle:5,1')->name('password.update');
+    // Email dikirim lewat SMTP Gmail port 587 (diatur di MAIL_* pada .env / env.txt).
+    Route::get('/lupa-sandi', [LupaSandiController::class, 'tampilLupa'])->name('password.request');
+    Route::post('/lupa-sandi', [LupaSandiController::class, 'kirimLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-sandi/{token}', [LupaSandiController::class, 'tampilReset'])->name('password.reset');
+    Route::post('/reset-sandi', [LupaSandiController::class, 'simpan'])->middleware('throttle:5,1')->name('password.update');
 });
 
 // ---------- Sudah login ----------
@@ -58,12 +58,17 @@ Route::middleware('auth')->group(function () {
 
         // kode hubung & akses orang tua
         Route::post('/akun/kode', [AkunController::class, 'kodeBaru'])->name('akun.kode');
+        Route::put('/akun/pengaturan', [AkunController::class, 'pengaturan'])->name('akun.pengaturan');
+
+        Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');
+        Route::post('/notifikasi/baca', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca');
         Route::delete('/akun/orangtua/{orangtua}', [AkunController::class, 'cabut'])->name('akun.cabut');
 
         // Transaksi. Route tetap (batas, export) didaftarkan sebelum resource supaya tidak dianggap {transaksi}.
         Route::put('/transaksi/batas', [TransaksiController::class, 'batasHarian'])->name('transaksi.batas');
         Route::get('/transaksi/export', [TransaksiController::class, 'export'])->name('transaksi.export');
         // scan struk: foto dibaca Gemini (cadangannya tesseract.js di browser)
+        Route::post('/utang/scan', [UtangController::class, 'scanStruk'])->middleware('throttle:10,1')->name('utang.scan');
         Route::post('/transaksi/scan', [TransaksiController::class, 'scan'])->middleware('throttle:10,1')->name('transaksi.scan');
         Route::resource('transaksi', TransaksiController::class)
             ->except(['create', 'show'])
@@ -120,5 +125,6 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(CekPeran::class . ':admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
+        Route::post('/tips', [AdminController::class, 'tips'])->name('tips');
     });
 });

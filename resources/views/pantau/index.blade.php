@@ -39,6 +39,9 @@
 <div class="fb fx px">
     <div class="fx-top">
         <p class="fx-sub">Data hanya dapat dilihat. Perubahan dilakukan oleh mahasiswa sendiri.</p>
+        @if ($tips)
+            <p class="fx-sub" style="margin-top: 6px"><b>Tips dari ForeCash:</b> {{ $tips->judul }}. {{ \Illuminate\Support\Str::limit($tips->isi, 160) }}</p>
+        @endif
         @if ($anakList->count() > 1)
             <nav class="pa-anak" aria-label="Pilih anak">
                 @foreach ($anakList as $a)

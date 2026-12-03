@@ -135,19 +135,39 @@
             </section>
 
             {{-- Split bill: kartu oranye lembut + pratinjau per orang --}}
-            <form method="POST" action="{{ route('utang.split') }}" id="split" class="fx-form" data-split>
+            <form method="POST" action="{{ route('utang.split') }}" id="split" class="fx-form" data-split data-scan-url="{{ route('utang.scan') }}"
+                  data-old-items='@json(old('items', []))'>
                 @csrf
                 <x-tupai pose="koin" alt="" class="fx-form-tupai" />
                 <h2 class="fx-form-title">Split bill</h2>
                 @if ($errors->split->any())
                     <p class="fx-error">{{ $errors->split->first() }}</p>
                 @endif
+
+                {{-- cara membagi: rata atau per item (kolom split_bill.metode_bagi) --}}
+                <div class="ux-metode" role="radiogroup" aria-label="Cara membagi">
+                    <input type="radio" name="metode" value="rata" id="sm-rata" class="fx-f sr-only" @checked(old('metode', 'rata') === 'rata')>
+                    <label for="sm-rata" class="fx-pill">Bagi rata</label>
+                    <input type="radio" name="metode" value="per_item" id="sm-item" class="fx-f sr-only" @checked(old('metode') === 'per_item')>
+                    <label for="sm-item" class="fx-pill">Per item</label>
+                </div>
+
+                {{-- scan struk: daftar item terisi otomatis, tinggal centang siapa yang makan --}}
+                <div class="fx-scan">
+                    <button type="button" class="fx-scan-btn" data-split-scan>
+                        <span class="fx-scan-ic"><x-ikon nama="scan-line" :size="22" :tebal="2.4" /></span>
+                        <span><b>Scan struk</b><small>Item, ongkir/pajak, dan diskon terisi otomatis</small></span>
+                    </button>
+                    <input type="file" accept="image/*" capture="environment" class="sr-only" data-split-scan-input tabindex="-1" aria-hidden="true">
+                    <p class="fx-scan-hasil" data-split-scan-hasil hidden aria-live="polite"></p>
+                </div>
+
                 <div class="fx-grid2">
                     <div>
                         <label for="sj" class="fx-label">Untuk apa</label>
                         <input id="sj" name="judul" maxlength="150" value="{{ old('judul') }}" placeholder="Makan malam angkatan" class="fx-input">
                     </div>
-                    <div>
+                    <div data-mode-rata>
                         <label for="st" class="fx-label">Total tagihan</label>
                         <div class="fx-rp"><span aria-hidden="true">Rp</span>
                             <input id="st" name="total" required type="text" inputmode="numeric" autocomplete="off" value="{{ old('total') }}"
@@ -160,7 +180,8 @@
                         <div class="ux-pilih">
                             @foreach ($teman as $t)
                                 <label class="ux-pilih-teman">
-                                    <input type="checkbox" name="teman_fc[]" value="{{ $t->id }}" class="sr-only" @checked(in_array($t->id, old('teman_fc', [])))>
+                                    <input type="checkbox" name="teman_fc[]" value="{{ $t->id }}" class="sr-only" @checked(in_array($t->id, old('teman_fc', [])))
+                                           data-nama="{{ \Illuminate\Support\Str::before($t->name, ' ') ?: $t->name }}">
                                     <span class="ux-av ux-av-sm ux-av-img"><x-avatar :id="$t->avatar" :size="28" /></span>
                                     {{ \Illuminate\Support\Str::before($t->name, ' ') ?: $t->name }}
                                 </label>
@@ -172,14 +193,47 @@
                     <label for="sn" class="fx-label">{{ $teman->isNotEmpty() ? 'Teman lain (pisahkan dengan koma)' : 'Nama teman (pisahkan dengan koma)' }}</label>
                     <input id="sn" name="teman" value="{{ old('teman') }}" placeholder="Budi, Siti, Bima" class="fx-input">
                 </div>
+
+                {{-- per item: tabel item_split + item_split_peserta --}}
+                <div class="ux-item-wrap" data-mode-item hidden>
+                    <p class="fx-label">Item pesanan <span class="fx-label-opt">· centang siapa saja yang ikut makan</span></p>
+                    <div class="ux-items" data-items></div>
+                    <button type="button" class="fb-link ux-item-tambah" data-item-tambah>+ Tambah item</button>
+                    <template data-item-tpl>
+                        <div class="ux-item" data-item>
+                            <div class="ux-item-baris">
+                                <input data-f="nama" maxlength="100" placeholder="Nama item, mis. Mie Gacoan lv 3" class="fx-input" aria-label="Nama item">
+                                <div class="fx-rp ux-item-harga"><span aria-hidden="true">Rp</span>
+                                    <input data-f="harga" type="text" inputmode="numeric" autocomplete="off" placeholder="15.000" class="fx-input" data-rupiah aria-label="Harga satuan"></div>
+                                <input data-f="jumlah" type="number" min="1" max="99" value="1" class="fx-input ux-item-qty" aria-label="Jumlah">
+                                <button type="button" class="ux-item-hapus" data-item-hapus aria-label="Hapus item"><x-ikon nama="x" :size="16" :tebal="2.75" /></button>
+                            </div>
+                            <div class="ux-item-orang" data-item-orang></div>
+                        </div>
+                    </template>
+                    <div class="fx-grid2">
+                        <div>
+                            <label for="sb" class="fx-label">Ongkir + pajak <span class="fx-label-opt">(opsional)</span></label>
+                            <div class="fx-rp"><span aria-hidden="true">Rp</span>
+                                <input id="sb" name="biaya" type="text" inputmode="numeric" autocomplete="off" value="{{ old('biaya') }}" placeholder="0" class="fx-input" data-rupiah></div>
+                        </div>
+                        <div>
+                            <label for="sk" class="fx-label">Diskon <span class="fx-label-opt">(opsional)</span></label>
+                            <div class="fx-rp"><span aria-hidden="true">Rp</span>
+                                <input id="sk" name="diskon" type="text" inputmode="numeric" autocomplete="off" value="{{ old('diskon') }}" placeholder="0" class="fx-input" data-rupiah></div>
+                        </div>
+                    </div>
+                    <p class="text-xs" style="color:#4A4F63">Ongkir, pajak, dan diskon dibagi sesuai porsi belanja tiap orang.</p>
+                </div>
+
                 <div class="fx-grid2">
-                    <label class="ux-cek"><input type="checkbox" name="termasuk_saya" value="1" @checked(old('termasuk_saya', '1'))> Saya ikut menanggung bagian</label>
+                    <label class="ux-cek" data-mode-rata><input type="checkbox" name="termasuk_saya" value="1" @checked(old('termasuk_saya', '1'))> Saya ikut menanggung bagian</label>
                     <div>
                         <label for="sd" class="fx-label">Jatuh tempo (opsional)</label>
                         <input id="sd" type="date" name="jatuh_tempo" value="{{ old('jatuh_tempo') }}" class="fx-input">
                     </div>
                 </div>
-                <p class="ux-split-hasil" data-split-hasil hidden></p>
+                <div class="ux-split-hasil" data-split-hasil hidden></div>
                 <button type="submit" class="fb-btn fb-btn-dark fx-submit">Bagi tagihan</button>
             </form>
         </div>
@@ -243,7 +297,7 @@
                         <select id="dfc" name="teman_fc" class="fx-input fx-input-soft" data-pilih-teman>
                             <option value="">Bukan pengguna ForeCash</option>
                             @foreach ($teman as $t)
-                                <option value="{{ $t->id }}" @selected((string) old('teman_fc') === (string) $t->id)>{{ $t->name }}</option>
+                                <option value="{{ $t->id }}" @selected(! is_array(old('teman_fc')) && (string) old('teman_fc') === (string) $t->id)>{{ $t->name }}</option>
                             @endforeach
                         </select>
                     </div>

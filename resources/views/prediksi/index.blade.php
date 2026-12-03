@@ -93,6 +93,18 @@
         </div>
     </section>
 
+    {{-- Skenario prediksi (tabel skenario_prediksi) --}}
+    <section class="fx-sum" aria-label="Skenario prediksi">
+        @foreach ($prediksi->skenario->sortBy(fn ($s) => array_search($s->jenis_skenario, ['hemat', 'normal', 'boros'])) as $s)
+            <div class="fx-sum-card" style="--c: {{ ['hemat' => '#D6F5E3', 'normal' => '#FFF2A0', 'boros' => '#FDDDEB'][$s->jenis_skenario] }}">
+                <p class="fx-sum-label">Skenario {{ ucfirst($s->jenis_skenario) }}</p>
+                <p class="fx-sum-value">{{ $s->sisa_hari !== null ? $s->sisa_hari . ' hari' : '-' }}</p>
+                <p class="fx-sum-note">{{ $s->rekomendasi }}</p>
+            </div>
+        @endforeach
+    </section>
+    <p class="text-[11px] text-slate-500" style="margin-top: -8px">Tingkat keyakinan prediksi: {{ $prediksi->tingkat_keyakinan }}% (berdasarkan {{ $f['hari'] }} hari data pengeluaran).</p>
+
     {{-- Grafik + simulasi --}}
     <div class="fb-grid" data-proyeksi
          data-hari="{{ $hari }}" data-saldo="{{ $f['saldo'] }}" data-burn="{{ $f['burn'] }}"

@@ -110,6 +110,21 @@
 
         {{-- ===== Kolom kanan ===== --}}
         <aside class="fb-side">
+            {{-- Notifikasi & tips (tabel notifikasi, tips_keuangan) --}}
+            @if ($notifBaru > 0)
+                <a href="{{ route('notifikasi') }}" class="fb-card">
+                    <p class="fb-kicker" style="color: var(--fb-muted)"><x-ikon nama="bell" :size="14" class="inline -mt-0.5" /> Notifikasi</p>
+                    <p class="fb-d" style="font-size: 20px; margin-top: 6px">{{ $notifBaru }} peringatan baru</p>
+                </a>
+            @endif
+            @if ($tips)
+                <div class="fb-card">
+                    <p class="fb-kicker" style="color: var(--fb-muted)">Tips dari ForeCash</p>
+                    <p class="fb-d" style="font-size: 18px; margin-top: 6px">{{ $tips->judul }}</p>
+                    <p class="fb-stat-sub">{{ \Illuminate\Support\Str::limit($tips->isi, 140) }}</p>
+                </div>
+            @endif
+
             {{-- 5. Tantangan minggu ini (data asli dari Gamify) --}}
             <a href="{{ $ke('pencapaian') }}" class="fb-card">
                 <div class="fb-head" style="margin-bottom: 8px"><h3>Tantangan minggu ini</h3></div>
