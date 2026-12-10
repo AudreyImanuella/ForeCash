@@ -5,6 +5,10 @@
 @section('judul', 'Dashboard')
 @section('judul_halaman', Format::sapaan() . ', ' . $user->namaDepan() . '!')
 
+{{-- Search Engine Optimization (Week 13) --}}
+@section('description', 'Dashboard ForeCash: pantau total saldo, pengeluaran harian, utang dan piutang teman, target tabungan, serta tantangan hemat mingguan dalam satu halaman.')
+@section('keywords', 'ForeCash, keuangan mahasiswa, pencatat pengeluaran, saldo wallet, target tabungan, utang patungan, aplikasi hemat')
+
 @php
     // tautan ke halaman yang belum ada diarahkan ke '#'
     $ke = fn (string $rute, array $param = []) => Route::has($rute) ? route($rute, $param) : '#';

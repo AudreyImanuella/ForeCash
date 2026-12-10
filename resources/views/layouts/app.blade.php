@@ -7,6 +7,8 @@
     @include('partials.head')
     {{-- halaman setelah login tidak perlu muncul di mesin pencari --}}
     <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="@yield('description', 'ForeCash, aplikasi pengelola keuangan mahasiswa')">
+    <meta name="keywords" content="@yield('keywords', 'ForeCash, keuangan mahasiswa')">
 </head>
 @php
     $user = auth()->user();
