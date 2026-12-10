@@ -1,4 +1,4 @@
-{{-- Akun (port dari app/(app)/akun/page.tsx + components/FormAkun.tsx versi Next.js).
+php -v{{-- Akun (port dari app/(app)/akun/page.tsx + components/FormAkun.tsx versi Next.js).
      Bisa dibuka semua peran; bagian kode hubung hanya untuk mahasiswa. --}}
 @extends('layouts.app')
 @use('App\Http\Controllers\AkunController')
