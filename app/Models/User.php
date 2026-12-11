@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Notifications\ResetSandi;
+use App\Notifications\VerifikasiEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Str;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
@@ -21,16 +23,22 @@ class User extends Authenticatable
 
     /** Kolom yang boleh diisi lewat User::create([...]). */
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'avatar', 'batas_harian', 'kode_hubung', 'kode_teman',
+        'name', 'email', 'password', 'role', 'avatar', 'batas_harian', 'kode_hubung', 'kode_teman', 'google_id',
     ];
 
     /** Kolom yang tidak ikut saat model diubah ke array/JSON. */
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'google_id'];
 
     /** Email reset kata sandi versi bahasa Indonesia (menggantikan email bawaan Laravel). */
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
         $this->notify(new ResetSandi($token));
+    }
+
+    /** Email konfirmasi akun versi bahasa Indonesia. */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifikasiEmail);
     }
 
     protected function casts(): array

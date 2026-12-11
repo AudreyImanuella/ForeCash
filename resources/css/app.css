@@ -1420,3 +1420,51 @@ input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus, sele
 }
 .ux-item-wrap .fx-rp > .fx-input { padding-left: 46px; }
 .ux-item .ux-item-harga > .fx-input { padding-left: 40px; }
+
+/* ===== Animasi splash & tukar Login/Registrasi (Des 2026) ===== */
+@keyframes axNaik { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes axDenyut { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes axBukit { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
+@keyframes axGelembung { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-24px); } }
+@keyframes axGanti { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* 1. Splash: muncul bergantian */
+.ax-intro > .ax-logo, .ax-intro-tanya, .ax-intro-judul, .ax-intro-sub, .ax-intro-btn {
+    opacity: 0; animation: axNaik .6s cubic-bezier(.2, .8, .2, 1) forwards; }
+.ax-intro > .ax-logo { animation-delay: .05s; position: relative; z-index: 1; }
+.ax-intro-tanya { animation-delay: .2s; }
+.ax-intro-judul { animation-delay: .35s; }
+.ax-intro-sub { animation-delay: .55s; }
+.ax-intro-btn { animation: axNaik .6s cubic-bezier(.2, .8, .2, 1) .75s forwards, axDenyut 2s ease-in-out 1.8s infinite; }
+.ax-intro-bukit { animation: axBukit .8s cubic-bezier(.2, .8, .2, 1) .2s both; }
+.ax-intro::before, .ax-intro::after { content: ""; position: absolute; border-radius: 50%; background: #fff; opacity: .45; pointer-events: none; }
+.ax-intro::before { width: 90px; height: 90px; left: 8%; top: 22%; animation: axGelembung 5s ease-in-out infinite; }
+.ax-intro::after { width: 54px; height: 54px; right: 10%; top: 40%; background: #FFC83D; opacity: .7; animation: axGelembung 4s ease-in-out .8s infinite; }
+.ax-intro { transition: transform .65s cubic-bezier(.7, 0, .3, 1), border-radius .65s ease; }
+.ax-intro.is-pergi { transform: translateY(-100%); opacity: 1; border-radius: 0 0 50% 50% / 0 0 140px 140px; }
+
+/* 2. Tukar Login <-> Registrasi */
+.ax-tab::before { transition: transform .45s cubic-bezier(.5, 1.6, .4, 1); }
+.ax-auth[data-arah] .ax-pane > * { opacity: 0; animation: axNaik .45s cubic-bezier(.2, .8, .2, 1) forwards; }
+.ax-auth[data-arah] .ax-pane > *:nth-child(2) { animation-delay: .04s; }
+.ax-auth[data-arah] .ax-pane > *:nth-child(3) { animation-delay: .09s; }
+.ax-auth[data-arah] .ax-pane > *:nth-child(4) { animation-delay: .14s; }
+.ax-auth[data-arah] .ax-pane > *:nth-child(5) { animation-delay: .19s; }
+.ax-auth[data-arah] .ax-pane > *:nth-child(6) { animation-delay: .24s; }
+.ax-auth[data-arah] .ax-pane > *:nth-child(7) { animation-delay: .29s; }
+.ax-ganti { animation: axGanti .4s cubic-bezier(.3, 1.4, .5, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ax-intro *, .ax-intro::before, .ax-intro::after, .ax-ganti, .ax-auth .ax-pane > * { animation: none !important; opacity: 1 !important; }
+    .ax-intro { transition: none; }
+}
+
+/* splash: Chip diam, tombol selalu di atas Chip */
+.ax-intro-chip { z-index: 1; }
+.ax-intro-btn { z-index: 3; }
+/* Tombol "Masuk dengan Google" */
+.ax-atau { display: flex; align-items: center; gap: 12px; color: #9A8F7A; font-size: 13px; font-weight: 700; }
+.ax-atau::before, .ax-atau::after { content: ""; flex: 1; height: 1px; background: #E8E1D3; }
+.ax-google { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px; border-radius: 16px;
+             background: #fff; border: 1.5px solid #E8E1D3; color: #2B2F42; font-weight: 700; font-size: 16px; transition: background .2s, border-color .2s; }
+.ax-google:hover { background: #FBF7EF; border-color: #CFC6B4; }

@@ -18,7 +18,7 @@
             <li><span style="background: #E3F2CF"><x-ikon nama="target" :size="16" /></span>Budget plan &amp; savings goal</li>
             <li><span style="background: #FDDDEB"><x-ikon nama="users" :size="16" /></span>Split bill bareng teman</li>
         </ul>
-        <x-tupai pose="melambai" alt="" class="ax-chip" loading="eager" />
+        <x-tupai :pose="($mode ?? 'masuk') === 'daftar' ? 'senang' : 'melambai-anim'" alt="" class="ax-chip" loading="eager" data-auth-chip />
     </section>
 
     <main class="ax-isi">

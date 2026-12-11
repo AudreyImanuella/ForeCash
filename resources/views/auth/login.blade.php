@@ -25,7 +25,7 @@
             <p class="ax-intro-sub">Your little money buddy. Chip bantu hitung sampai kapan uangmu cukup, and kasih heads-up sebelum terlambat.</p>
             <button type="button" class="fb-btn fb-btn-dark ax-intro-btn" id="axMulai">Let's go</button>
             <div class="ax-intro-bukit" aria-hidden="true"></div>
-            <x-tupai pose="melambai" alt="Chip, maskot ForeCash, melambai" class="ax-intro-chip" loading="eager" />
+            <x-tupai pose="melambai-anim" alt="Chip, maskot ForeCash, melambai" class="ax-intro-chip" loading="eager" />
         </section>
         <script>
             // tampil sekali per sesi; langsung (tanpa menunggu halaman selesai) supaya form tidak sempat berkedip
@@ -40,7 +40,7 @@
                     try { sessionStorage.setItem('fcIntro', '1'); } catch (e) {}
                     intro.classList.add('is-pergi');
                     document.documentElement.classList.remove('ax-kunci');
-                    setTimeout(function () { intro.remove(); document.getElementById('email')?.focus(); }, 350);
+                    setTimeout(function () { intro.remove(); document.getElementById('email')?.focus(); }, 650);
                 });
             })();
         </script>
@@ -79,14 +79,11 @@
             <a href="{{ route('password.request') }}" class="ax-lupa">Lupa kata sandi?</a>
         </div>
         <button type="submit" class="fb-btn fb-btn-dark fx-submit">Masuk</button>
-
-        {{-- akun demo hanya tampil saat aplikasi berjalan di laptop (APP_ENV=local) --}}
-        @env('local')
-            <div class="ax-demo">
-                <p><b>Akun demo</b> (kata sandi: demo12345)</p>
-                <p class="fx-meta">demo@forecash.id · ortu@forecash.id · admin@forecash.id</p>
-            </div>
-        @endenv
+        <div class="ax-atau"><span>atau</span></div>
+        <a href="{{ route('google.masuk') }}" class="ax-google">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            Masuk dengan Google
+        </a>
     </form>
 
     {{-- ===== Registrasi ===== --}}
@@ -124,6 +121,12 @@
             <x-input-sandi id="d-password" name="password" required minlength="8" class="fx-input" autocomplete="new-password" />
         </div>
         <button type="submit" class="fb-btn fb-btn-dark fx-submit">Buat akun</button>
+        <div class="ax-atau"><span>atau</span></div>
+        <a href="{{ route('google.masuk') }}" class="ax-google">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            Daftar dengan Google
+        </a>
+        <p class="fx-meta" style="text-align:center">Daftar dengan Google otomatis membuat akun <b>Mahasiswa</b>.</p>
     </form>
 </div>
 
@@ -142,11 +145,26 @@
             box.querySelectorAll('[data-pesan]').forEach(function (p) { p.hidden = p.dataset.pesan !== mode; });
             judul.textContent = teks[mode][0];
             sub.textContent = teks[mode][1];
+            // animasi pop judul + Chip ganti pose (tanpa gerak)
+            [judul, sub].forEach(function (el) { el.classList.remove('ax-ganti'); void el.offsetWidth; el.classList.add('ax-ganti'); });
+            var chip = document.querySelector('[data-auth-chip]');
+            if (chip) {
+                chip.src = chip.src.replace(/(melambai-anim|melambai|senang)\.webp/, mode === 'daftar' ? 'senang.webp' : 'melambai-anim.webp');
+            }
             document.title = document.title.replace(/^(Login|Registrasi)/, teks[mode][2]);
             if (simpan) history.pushState({ mode: mode }, '', mode === 'daftar' ? box.dataset.urlDaftar : box.dataset.urlMasuk);
         }
         box.querySelectorAll('[data-tab]').forEach(function (t) {
             t.addEventListener('click', function (e) { e.preventDefault(); pindah(t.dataset.tab, true); });
+        });
+        // cegah klik ganda: tombol dikunci setelah form dikirim (klik kedua dulu bikin "email sudah terdaftar")
+        document.querySelectorAll('form.ax-pane, .ax-pane form, form.ax-form').forEach(function (f) {
+            f.addEventListener('submit', function (e) {
+                var b = f.querySelector('button[type="submit"]');
+                if (f.dataset.terkirim) { e.preventDefault(); return; }
+                f.dataset.terkirim = '1';
+                if (b) { setTimeout(function () { b.disabled = true; b.textContent = 'Memproses...'; }, 0); }
+            });
         });
         window.addEventListener('popstate', function () {
             pindah(location.pathname.replace(/\/$/, '').endsWith('/daftar') ? 'daftar' : 'masuk', false);

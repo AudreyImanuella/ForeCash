@@ -12,6 +12,8 @@ use App\Http\Controllers\RencanaController;
 use App\Http\Controllers\UtangController;
 use App\Http\Controllers\WalletController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\VerifikasiController;
 use App\Http\Controllers\Auth\LupaSandiController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\PantauController;
@@ -36,6 +38,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/daftar', [AuthController::class, 'tampilDaftar'])->name('daftar');
     Route::post('/daftar', [AuthController::class, 'daftar'])->middleware('throttle:5,1');
 
+    // masuk / daftar dengan Google (Laravel Socialite)
+    Route::get('/masuk/google', [GoogleController::class, 'arahkan'])->name('google.masuk');
+    Route::get('/masuk/google/kembali', [GoogleController::class, 'kembali'])->name('google.kembali');
+
     // lupa & reset kata sandi (nama route mengikuti bawaan Laravel supaya link di email otomatis benar)
     // Email dikirim lewat SMTP Gmail port 587 (diatur di MAIL_* pada .env / env.txt).
     Route::get('/lupa-sandi', [LupaSandiController::class, 'tampilLupa'])->name('password.request');
@@ -44,9 +50,20 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-sandi', [LupaSandiController::class, 'simpan'])->middleware('throttle:5,1')->name('password.update');
 });
 
-// ---------- Sudah login ----------
+// ---------- Sudah login, email belum tentu terkonfirmasi ----------
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
+
+    // konfirmasi email setelah daftar
+    Route::get('/verifikasi-email', [VerifikasiController::class, 'tampil'])->name('verification.notice');
+    Route::get('/verifikasi-email/{id}/{hash}', [VerifikasiController::class, 'konfirmasi'])
+        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/verifikasi-email/kirim-ulang', [VerifikasiController::class, 'kirimUlang'])
+        ->middleware('throttle:3,1')->name('verification.send');
+});
+
+// ---------- Sudah login + email terkonfirmasi ----------
+Route::middleware(['auth', 'verified'])->group(function () {
 
     // Akun: semua peran
     Route::get('/akun', [AkunController::class, 'index'])->name('akun');

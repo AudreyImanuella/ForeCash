@@ -158,6 +158,11 @@
     @if ($user->isMahasiswa() && Route::has('chatbot'))
         @include('partials.chatbot')
     @endif
+
+    {{-- Interactive walkthrough: tur pengenalan di Beranda (sekali per akun, ulang lewat ?tur=1) --}}
+    @if ($user->isMahasiswa() && request()->routeIs('beranda'))
+        @include('partials.walkthrough')
+    @endif
 </div>
 </body>
 </html>

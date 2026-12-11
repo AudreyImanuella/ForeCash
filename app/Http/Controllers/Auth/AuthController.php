@@ -99,9 +99,15 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        // intended: kalau daftar dari link undangan teman, langsung kembali ke halaman undangan itu
-        return redirect()->intended($user->halamanAwal())
-            ->with('sukses', 'Akun berhasil dibuat. Selamat datang di ForeCash!');
+        // kirim email konfirmasi; kalau gagal kirim, user tetap bisa minta kirim ulang di halaman verifikasi
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // ke halaman "Cek emailmu"; setelah konfirmasi, link undangan teman (intended) tetap dilanjutkan
+        return redirect()->route('verification.notice');
     }
 
     // ---------- Logout ----------
