@@ -16,11 +16,16 @@ class AkunController extends Controller
     public const AVATAR = ['a1' => 'Koko', 'a2' => 'Rara', 'a3' => 'Bima', 'a4' => 'Lili', 'a5' => 'Dodo', 'a6' => 'Nana'];
 
     public const FAQ = [
-        ['Bagaimana ForeCash menghitung tanggal saldo habis?', 'Total saldo dibagi burn rate, yaitu rata-rata pengeluaran harian dalam 14 hari terakhir. Hasilnya dibandingkan dengan jadwal pemasukan berikutnya.'],
+        ['Bagaimana ForeCash menghitung tanggal saldo habis?', 'Total saldo dibagi burn rate, yaitu rata-rata pengeluaran harian dalam 14 hari terakhir. Hasilnya dibandingkan dengan jadwal pemasukan berikutnya, jadi kamu tahu apakah uangmu cukup sampai kiriman datang.'],
+        ['Apakah ForeCash terhubung ke rekening bank atau e-wallet?', 'Tidak. Transaksi dicatat sendiri, manual atau lewat foto struk, jadi ForeCash tidak pernah meminta data rekeningmu.'],
+        ['Seberapa akurat scan struk?', 'Hasil scan bisa meleset kalau foto buram atau struk terlipat. Karena itu nominal dan tanggalnya selalu ditampilkan dulu dan bisa kamu koreksi sebelum disimpan.'],
         ['Apakah wallet wajib diisi?', 'Tidak. Semua transaksi otomatis masuk ke wallet "Utama". Tambah wallet lain hanya jika ingin memisahkan tunai, bank, dan e-wallet.'],
         ['Kenapa isi e-wallet dari rekening tidak dicatat sebagai pengeluaran?', 'Gunakan jenis "Transfer". Uang hanya berpindah tempat, jadi tidak mengubah total saldo maupun burn rate.'],
-        ['Apa yang bisa dilihat orang tua?', 'Status peringatan, total saldo, burn rate, transaksi terakhir, dan laporan bulanan. Orang tua tidak dapat menambah atau mengubah data.'],
-        ['Apakah ForeCash terhubung ke rekening bank atau e-wallet?', 'Tidak. Semua transaksi dicatat manual sehingga data rekening tetap aman.'],
+        ['Bagaimana cara split bill dengan teman?', 'Tambahkan teman lewat kode teman atau link undangan, lalu buat split bill di menu Utang & Patungan. Tagihan bisa dibagi rata atau per item dari foto struk, dan teman langsung dapat notifikasi.'],
+        ['Apa yang bisa dilihat orang tua?', 'Status peringatan, total saldo, burn rate, transaksi terakhir, dan laporan bulanan. Orang tua hanya bisa melihat setelah kamu membagikan kode hubung, dan tidak dapat menambah atau mengubah data.'],
+        ['Kenapa ada badge yang tingkatnya turun?', 'Badge total seperti Pencatat atau Penabung tidak pernah turun. Badge kebiasaan seperti Hari Hemat, Patuh Anggaran, dan Nabung Rutin dihitung dari periode terbaru, jadi bisa turun kalau kebiasaannya berhenti.'],
+        ['Saya daftar dengan Google. Bagaimana cara masuk pakai email?', 'Gunakan "Lupa kata sandi" di halaman masuk dengan email Google-mu untuk membuat kata sandi. Setelah itu kamu bisa masuk dengan Google maupun email.'],
+        ['Email konfirmasi tidak masuk, bagaimana?', 'Cek folder spam atau promosi, lalu tekan "Kirim ulang link konfirmasi". Link berlaku 60 menit.'],
     ];
 
     public function index(Request $request): View

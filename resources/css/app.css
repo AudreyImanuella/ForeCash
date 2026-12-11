@@ -1460,8 +1460,11 @@ input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus, sele
 }
 
 /* splash: Chip diam, tombol selalu di atas Chip */
-.ax-intro-chip { z-index: 1; }
-.ax-intro-btn { z-index: 3; }
+.ax-intro-chip { z-index: 1; width: min(280px, 34vh, 70vw); }
+/* tombol Let's go: selalu gelap & jelas, di atas Chip */
+.ax-intro-btn { z-index: 3; background: #262A3B !important; color: #fff !important; padding: 18px 44px; font-size: 18px;
+                box-shadow: 0 10px 24px rgba(38, 42, 59, .35); }
+.ax-intro-btn:hover { background: #3A3F55 !important; }
 /* Tombol "Masuk dengan Google" */
 .ax-atau { display: flex; align-items: center; gap: 12px; color: #9A8F7A; font-size: 13px; font-weight: 700; }
 .ax-atau::before, .ax-atau::after { content: ""; flex: 1; height: 1px; background: #E8E1D3; }

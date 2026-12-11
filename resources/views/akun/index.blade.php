@@ -120,12 +120,23 @@ php -v{{-- Akun (port dari app/(app)/akun/page.tsx + components/FormAkun.tsx ver
 
             <div class="hs-card p-6 space-y-3 text-xs">
                 <h4 class="text-sm font-black border-b pb-2">Bantuan &amp; FAQ</h4>
-                @foreach (AkunController::FAQ as [$tanya, $jawab])
-                    <div class="p-3 bg-slate-50 rounded-2xl">
-                        <p class="font-bold">{{ $tanya }}</p>
-                        <p class="text-slate-600">{{ $jawab }}</p>
-                    </div>
+                {{-- FAQ model akordeon: klik pertanyaan untuk membuka jawabannya --}}
+                @foreach (AkunController::FAQ as $no => [$tanya, $jawab])
+                    <details class="faq-item" @if ($no === 0) open @endif>
+                        <summary>{{ $tanya }}</summary>
+                        <p>{{ $jawab }}</p>
+                    </details>
                 @endforeach
+                <style>
+                    .faq-item { background: #FFF6D6; border-radius: 16px; padding: 0; overflow: hidden; }
+                    .faq-item summary { list-style: none; cursor: pointer; padding: 14px 44px 14px 16px; font-weight: 700; font-size: 14px; position: relative; }
+                    .faq-item summary::-webkit-details-marker { display: none; }
+                    .faq-item summary::after { content: "+"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 700; transition: transform .2s; }
+                    .faq-item[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+                    .faq-item summary:hover { background: #FCEFC0; }
+                    .faq-item summary:focus-visible { outline: 3px solid #F7BF45; outline-offset: -3px; }
+                    .faq-item p { margin: 0; padding: 0 16px 14px; font-size: 14px; line-height: 1.55; color: #4A4D5E; }
+                </style>
             </div>
         </div>
     </div>
