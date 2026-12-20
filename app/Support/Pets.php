@@ -65,8 +65,13 @@ class Pets
         string $hariIni, ?string $pemasukanBerikut, ?string $pemasukanTerakhir,
         float $saldo, ?int $runway, array $keluarPerHari, array $dicatat, array $hariBaik,
     ): array {
+        // pemasukan yang jatuh HARI INI (belum dikonfirmasi) bukan "finis" di depan: peta dilanjutkan 14 hari ke depan
+        if ($pemasukanBerikut !== null && $pemasukanBerikut <= $hariIni) {
+            $pemasukanBerikut = null;
+        }
         $akhir = $pemasukanBerikut ?? Forecast::tambahHari($hariIni, 14);
-        $mulai = $pemasukanTerakhir ?? Forecast::tambahHari($hariIni, -6);
+        // pemasukan terakhir hari ini juga tidak boleh membuat peta cuma 1 titik: tampilkan 6 hari ke belakang
+        $mulai = $pemasukanTerakhir !== null && $pemasukanTerakhir < $hariIni ? $pemasukanTerakhir : Forecast::tambahHari($hariIni, -6);
         // jaga panjang peta tetap wajar (maks. 35 titik), hari ini selalu terlihat
         if (Forecast::selisihHari($mulai, $akhir) > 34) {
             $a = Forecast::tambahHari($akhir, -34);
@@ -80,10 +85,10 @@ class Pets
         $habis = $runway !== null ? Forecast::tambahHari($hariIni, $runway) : null;
         $hari = [];
         for ($d = $mulai; $d <= $akhir; $d = Forecast::tambahHari($d, 1)) {
-            if ($d === $akhir && $pemasukanBerikut) {
-                $status = 'gajian';
-            } elseif ($d === $hariIni) {
+            if ($d === $hariIni) {
                 $status = 'hariini';
+            } elseif ($d === $akhir && $pemasukanBerikut) {
+                $status = 'gajian';
             } elseif ($d < $hariIni) {
                 $status = isset($hariBaik[$d]) ? 'baik' : (isset($dicatat[$d]) ? 'boros' : 'kosong');
             } else {

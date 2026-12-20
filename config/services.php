@@ -32,7 +32,8 @@ return [
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.8-flash'),   // dicoba berurutan
-        'timeout' => (int) env('GEMINI_TIMEOUT', 12),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 25),
+        'search' => (bool) env('GEMINI_SEARCH', false),   // cari di Google (butuh kuota pencarian Gemini)
     ],
 
     // Masuk dengan Google (Laravel Socialite). Isi tiga kunci ini di .env.

@@ -40,9 +40,27 @@ class Gemini
         $body = [
             'system_instruction' => ['parts' => [['text' => $instruksi]]],
             'contents' => $contents,
-            'generationConfig' => ['temperature' => 0.6, 'maxOutputTokens' => 800],
+            'generationConfig' => ['temperature' => 0.8, 'maxOutputTokens' => 1200],
         ];
+        // Grounding with Google Search (GEMINI_SEARCH=true di .env): model boleh mencari di Google sendiri
+        // kalau butuh info terkini (mis. harga). Di kuota gratis fitur ini bisa ditolak (429), jadi default mati.
+        if (config('services.gemini.search')) {
+            $body['tools'] = [['google_search' => new \stdClass]];
+        }
 
+        // percobaan 1: dengan Google Search. Kalau semua model gagal (mis. kuota pencarian habis), percobaan 2 tanpa pencarian.
+        $jawab = self::coba($models, $body);
+        if ($jawab === null && isset($body['tools'])) {
+            unset($body['tools']);
+            $jawab = self::coba($models, $body);
+        }
+
+        return $jawab;
+    }
+
+    /** Coba model satu per satu sampai ada yang menjawab. */
+    private static function coba(array $models, array $body): ?string
+    {
         foreach ($models as $model) {
             try {
                 $res = Http::withHeaders(['x-goog-api-key' => config('services.gemini.key')])
