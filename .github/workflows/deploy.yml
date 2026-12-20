@@ -84,6 +84,7 @@ jobs:
             vendor/**
             public/images/maskot/melambai-anim.webp
             public/images/beranda/hero-bangga.webp
+            public/images/maskot/nangis.webp
             .env
             .env.*
             env.txt
