@@ -11,14 +11,18 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Di hosting, HTTPS biasanya ditangani proxy/load balancer di depan server.
-        // Tanpa ini Laravel mengira request masih http:// dan membuat link/aset yang salah.
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        // 419 "Page Expired" = token keamanan form (CSRF) sudah tidak berlaku, biasanya karena halaman
-        // dibiarkan terbuka terlalu lama, sesi habis, atau database di-seed ulang saat masih login.
-        // Daripada halaman error, pengguna dikembalikan ke halaman sebelumnya dengan isian tetap terisi.
+        $exceptions->render(function (\TypeError $e, \Illuminate\Http\Request $request) {
+    return new \Symfony\Component\HttpFoundation\Response(
+        "TYPEERROR: " . $e->getMessage()
+        . "\nFILE: " . $e->getFile()
+        . "\nLINE: " . $e->getLine(),
+        500,
+        ['Content-Type' => 'text/plain; charset=UTF-8']
+    );
+});
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
             if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
                 return null;
@@ -32,11 +36,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         });
     })->create();
 
-// File Manager InfinityFree tidak bisa membuat file bernama ".env".
-// Kalau .env tidak ada tapi env.txt ada, konfigurasi dibaca dari env.txt.
-// (env.txt tetap tidak bisa dibuka dari browser karena .htaccess mengarahkan semua request ke public/.)
 if (! file_exists($app->basePath('.env')) && file_exists($app->basePath('env.txt'))) {
     $app->loadEnvironmentFrom('env.txt');
 }
 
-return $app;
+

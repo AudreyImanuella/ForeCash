@@ -25,7 +25,7 @@
             <p class="ax-intro-sub">Your little money buddy. Chip bantu hitung sampai kapan uangmu cukup, and kasih heads-up sebelum terlambat.</p>
             <button type="button" class="fb-btn fb-btn-dark ax-intro-btn" id="axMulai">Let's go</button>
             <div class="ax-intro-bukit" aria-hidden="true"></div>
-            <x-tupai pose="melambai-anim" alt="Chip, maskot ForeCash, melambai" class="ax-intro-chip" loading="eager" />
+            <x-tupai pose="melambai-animasi" alt="Chip, maskot ForeCash, melambai" class="ax-intro-chip" loading="eager" />
         </section>
         <script>
             // tampil sekali per sesi; langsung (tanpa menunggu halaman selesai) supaya form tidak sempat berkedip
@@ -149,8 +149,10 @@
             [judul, sub].forEach(function (el) { el.classList.remove('ax-ganti'); void el.offsetWidth; el.classList.add('ax-ganti'); });
             var chip = document.querySelector('[data-auth-chip]');
             if (chip) {
-                chip.src = chip.src.replace(/(melambai-anim|melambai|senang)\.webp/, mode === 'daftar' ? 'senang.webp' : 'melambai-anim.webp');
-            }
+chip.src = chip.src.replace(
+    /(melambai-animasi|melambai-anim|melambai|senang)\.webp/,
+    mode === 'daftar' ? 'senang.webp' : 'melambai-animasi.webp'
+);            }
             document.title = document.title.replace(/^(Login|Registrasi)/, teks[mode][2]);
             if (simpan) history.pushState({ mode: mode }, '', mode === 'daftar' ? box.dataset.urlDaftar : box.dataset.urlMasuk);
         }
