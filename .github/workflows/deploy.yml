@@ -83,6 +83,7 @@ jobs:
             deploy/**
             vendor/**
             public/images/maskot/melambai-anim.webp
+            public/images/beranda/hero-bangga.webp
             .env
             .env.*
             env.txt
